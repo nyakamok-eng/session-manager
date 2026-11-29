@@ -106,6 +106,11 @@ async function loadMyPage() {
       const cleanupRes = await fetch(API + '/cleanup?token=' + encodeURIComponent(token));
       cleanupAvailable = cleanupRes.ok;
     } catch (e) {}
+    let houseworkAvailable = false;
+    try {
+      const houseworkRes = await fetch(API + '/housework?token=' + encodeURIComponent(token));
+      houseworkAvailable = houseworkRes.ok;
+    } catch (e) {}
     let scheduleData = null;
     try {
       const schedRes = await fetch(API + '/schedule?token=' + encodeURIComponent(token));
@@ -124,7 +129,7 @@ async function loadMyPage() {
         videoData = vd.videos || vd;
       }
     } catch (e) {}
-    render(client, audioLink, cleanupAvailable, patternData, videoData, scheduleData);
+    render(client, audioLink, cleanupAvailable, houseworkAvailable, patternData, videoData, scheduleData);
     if (patternData !== null) renderPatterns(patternData);
     renderTimelog(timelogData);
     renderArchives(archives);
@@ -139,7 +144,7 @@ function esc(s) {
   return d.innerHTML;
 }
 
-function render(c, audioLink, cleanupAvailable, patternData, videoData, scheduleData) {
+function render(c, audioLink, cleanupAvailable, houseworkAvailable, patternData, videoData, scheduleData) {
   const r = c.totalSessions - c.sessions.length;
   const done = c.sessions.length;
   const pct = c.totalSessions > 0 ? Math.round((done / c.totalSessions) * 100) : 0;
@@ -325,6 +330,19 @@ function render(c, audioLink, cleanupAvailable, patternData, videoData, schedule
         <div style="font-size:14px; font-weight:600; color:#2d8a4e;">お片付けSession</div>
         <div style="background:#fffbeb; border-radius:6px; padding:8px 12px; margin-top:10px; text-align:left;">
           <div style="font-size:11px; color:#92400e; line-height:1.5;">⚠️ Step5「お片付け講座」の視聴終了後にご依頼ください</div>
+        </div>
+      </a>
+    `;
+  }
+
+  // 7.5. 家事時間整理Session
+  if (houseworkAvailable) {
+    html += `
+      <a href="/my/housework.html?t=${encodeURIComponent(token)}" style="display:block; background:#fff; border-radius:12px; padding:16px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,0.06); text-decoration:none; text-align:center; border:2px solid #2d8a4e;">
+        <div style="font-size:24px; margin-bottom:6px;">&#128336;</div>
+        <div style="font-size:14px; font-weight:600; color:#2d8a4e;">家事時間整理Session</div>
+        <div style="background:#fffbeb; border-radius:6px; padding:8px 12px; margin-top:10px; text-align:left;">
+          <div style="font-size:11px; color:#92400e; line-height:1.5;">⚠️ STEP5 家事時間を整理するのログ終了後にご予約ください</div>
         </div>
       </a>
     `;
