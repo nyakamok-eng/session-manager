@@ -279,6 +279,8 @@ function render() {
 
   html += '<div id="cleanup-area" class="mt-16"></div>';
 
+  html += '<div id="housework-area" class="mt-16"></div>';
+
   html += '<div id="pattern-area" class="mt-16"></div>';
 
   html += '<div id="video-area" class="mt-16"></div>';
@@ -289,6 +291,7 @@ function render() {
   loadArchiveAccess();
   loadSchedule();
   loadCleanup();
+  loadHousework();
   loadPatterns();
   loadVideoAccess();
 }
@@ -1016,6 +1019,173 @@ async function deleteCleanupSession(number) {
   });
   showToast('削除しました');
   loadCleanup();
+}
+
+async function loadHousework() {
+  const area = document.getElementById('housework-area');
+  if (!area) return;
+  try {
+    const res = await fetch(API + '/housework?clientId=' + client.id, { headers: headers() });
+    const data = await res.json();
+    renderHousework(data, area);
+  } catch (e) {}
+}
+
+function renderHousework(data, area) {
+  const enabled = !!client.houseworkSessionEnabled;
+  const completed = data.completed || [];
+  const total = data.total || 1;
+  const remaining = total - completed.length;
+
+  let html = `
+    <div class="card">
+      <div class="card-header flex justify-between items-center">
+        <span>家事時間整理Session</span>
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <span style="font-size:11px; color:${enabled ? 'var(--green)' : '#999'};">${enabled ? '公開中' : '非公開'}</span>
+          <input type="checkbox" ${enabled ? 'checked' : ''} onchange="toggleHousework(this.checked)" style="width:16px; height:16px; accent-color:var(--green);">
+        </label>
+      </div>
+      <div class="card-body">
+        <div class="text-sm text-muted mb-8">全${total}回 / 残り${remaining}回</div>
+  `;
+
+  if (enabled) {
+    html += `
+      <div id="houseworkCompleteForm" style="display:none; background:var(--primary-light); border-radius:8px; padding:12px; margin-bottom:12px;">
+        <div class="form-group">
+          <label class="form-label">実施日</label>
+          <input type="date" id="houseworkDate" class="form-input" value="${new Date().toISOString().split('T')[0]}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">動画アーカイブURL（任意）</label>
+          <input type="url" id="houseworkVideoUrl" class="form-input" placeholder="https://youtu.be/...">
+        </div>
+        <div class="form-group">
+          <label class="form-label">メモ（任意）</label>
+          <textarea id="houseworkMemo" class="form-input" rows="2" placeholder="セッションのメモ"></textarea>
+        </div>
+        <div class="flex gap-8">
+          <button class="btn btn-outline" style="flex:1;" onclick="document.getElementById('houseworkCompleteForm').style.display='none'">キャンセル</button>
+          <button class="btn btn-primary" style="flex:1;" onclick="completeHouseworkSession()">完了を記録</button>
+        </div>
+      </div>
+    `;
+
+    if (remaining > 0) {
+      html += `<button class="btn btn-green mb-12" onclick="document.getElementById('houseworkCompleteForm').style.display='block'">完了を記録</button>`;
+    }
+
+    for (const s of completed) {
+      html += `
+        <div style="display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #f0f0f0;">
+          <div style="width:24px; height:24px; border-radius:50%; background:var(--green); color:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700;">${s.number}</div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:13px; font-weight:500;">第${s.number}回</div>
+            ${s.videoUrl ? '<div style="font-size:10px; color:#888; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + esc(s.videoUrl) + '</div>' : ''}
+            ${s.memo ? '<div style="font-size:11px; color:#555; margin-top:2px;">' + esc(s.memo) + '</div>' : ''}
+          </div>
+          <div style="font-size:11px; color:#888; white-space:nowrap;">${esc(s.date)}</div>
+          <button class="header-action" onclick="editHouseworkSession(${s.number})">編集</button>
+        </div>
+      `;
+    }
+
+    for (let i = completed.length + 1; i <= total; i++) {
+      html += `
+        <div style="display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid #f0f0f0; opacity:0.4;">
+          <div style="width:24px; height:24px; border-radius:50%; background:#e0e0e0; color:#999; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700;">${i}</div>
+          <span style="font-size:13px; color:#999;">第${i}回 - 未実施</span>
+        </div>
+      `;
+    }
+  }
+
+  html += '</div></div>';
+  area.innerHTML = html;
+}
+
+async function toggleHousework(enabled) {
+  await fetch(API + '/housework', {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify({ action: 'toggle', clientId: client.id, enabled })
+  });
+  client.houseworkSessionEnabled = enabled;
+  showToast(enabled ? '家事時間整理Sessionを公開しました' : '非公開にしました');
+  loadHousework();
+}
+
+async function completeHouseworkSession() {
+  const date = document.getElementById('houseworkDate').value.replace(/-/g, '.');
+  const videoUrl = document.getElementById('houseworkVideoUrl').value.trim();
+  const memo = document.getElementById('houseworkMemo').value.trim();
+  await fetch(API + '/housework', {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify({ action: 'complete', clientId: client.id, date, videoUrl, memo })
+  });
+  showToast('完了を記録しました');
+  loadHousework();
+}
+
+async function editHouseworkSession(number) {
+  const area = document.getElementById('housework-area');
+  const res = await fetch(API + '/housework?clientId=' + client.id, { headers: headers() });
+  const data = await res.json();
+  const s = data.completed.find(x => x.number === number);
+  if (!s) return;
+  const dateVal = s.date ? s.date.replace(/\./g, '-') : '';
+
+  const formHtml = `
+    <div class="card">
+      <div class="card-header">第${number}回を編集</div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">実施日</label>
+          <input type="date" id="editHouseworkDate" class="form-input" value="${dateVal}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">動画アーカイブURL</label>
+          <input type="url" id="editHouseworkVideo" class="form-input" value="${esc(s.videoUrl || '')}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">メモ</label>
+          <textarea id="editHouseworkMemo" class="form-input" rows="2">${esc(s.memo || '')}</textarea>
+        </div>
+        <div class="flex gap-8">
+          <button class="btn btn-outline" style="flex:1;" onclick="loadHousework()">キャンセル</button>
+          <button class="btn btn-primary" style="flex:1;" onclick="saveHouseworkEdit(${number})">保存</button>
+          <button class="btn" style="color:#e53e3e; border:1px solid #e53e3e;" onclick="deleteHouseworkSession(${number})">削除</button>
+        </div>
+      </div>
+    </div>
+  `;
+  area.innerHTML = formHtml;
+}
+
+async function saveHouseworkEdit(number) {
+  const date = document.getElementById('editHouseworkDate').value.replace(/-/g, '.');
+  const videoUrl = document.getElementById('editHouseworkVideo').value.trim();
+  const memo = document.getElementById('editHouseworkMemo').value.trim();
+  await fetch(API + '/housework', {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify({ action: 'editSession', clientId: client.id, number, date, videoUrl, memo })
+  });
+  showToast('保存しました');
+  loadHousework();
+}
+
+async function deleteHouseworkSession(number) {
+  if (!confirm('この完了記録を削除しますか？')) return;
+  await fetch(API + '/housework', {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify({ action: 'deleteSession', clientId: client.id, number })
+  });
+  showToast('削除しました');
+  loadHousework();
 }
 
 async function loadPatterns() {
