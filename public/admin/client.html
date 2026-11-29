@@ -271,6 +271,22 @@ function render() {
 
   html += '</div></div>';
 
+  const packOn = !!client.cleanupSessionEnabled && !!client.houseworkSessionEnabled && !!client.behaviorPatternEnabled && (client.videoAccess && client.videoAccess.length > 0);
+  html += `
+    <div class="card mt-16">
+      <div class="card-header flex justify-between items-center">
+        <span>Pass on. コンテンツパック</span>
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <span style="font-size:11px; color:${packOn ? 'var(--green)' : '#999'};">${packOn ? '公開中' : '非公開'}</span>
+          <input type="checkbox" ${packOn ? 'checked' : ''} onchange="toggleContentPack(this.checked)" style="width:16px; height:16px; accent-color:var(--green);">
+        </label>
+      </div>
+      <div class="card-body">
+        <div class="text-sm text-muted">動画・タイムログ・行動のパターン化・お片付けSession・家事時間整理Sessionを一括で公開/非公開にします</div>
+      </div>
+    </div>
+  `;
+
   html += '<div id="timelog-area" class="mt-16"></div>';
 
   html += '<div id="archive-area" class="mt-16"></div>';
@@ -597,6 +613,20 @@ function showToast(msg) {
   t.textContent = msg;
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 2500);
+}
+
+async function toggleContentPack(enabled) {
+  const res = await fetch(API + '/content-pack', {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify({ clientId: client.id, enabled })
+  });
+  if (res.ok) {
+    showToast(enabled ? 'コンテンツパックを一括公開しました' : '一括非公開にしました');
+    await load();
+  } else {
+    showToast('エラーが発生しました');
+  }
 }
 
 async function loadTimelog() {

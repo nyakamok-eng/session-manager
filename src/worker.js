@@ -57,6 +57,8 @@ async function handleAPI(url, request, env) {
       res = await handleHousework(url, request, method, env);
     } else if (path === "/api/patterns") {
       res = await handlePatterns(url, request, method, env);
+    } else if (path === "/api/content-pack") {
+      res = await handleContentPack(url, request, method, env);
     } else if (path === "/api/videos") {
       res = await handleVideos(url, request, method, env);
     } else if (path === "/api/schedule") {
@@ -1182,6 +1184,51 @@ async function handleCleanup(url, request, method, env) {
   }
 
   return Response.json({ error: "method_not_allowed" }, { status: 405 });
+}
+
+async function handleContentPack(url, request, method, env) {
+  if (method !== "POST") {
+    return Response.json({ error: "method_not_allowed" }, { status: 405 });
+  }
+  if (!(await verifyAdmin(request, env))) {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
+  const body = await request.json();
+  const clientId = body.clientId;
+  const enabled = !!body.enabled;
+
+  const client = await env.SESSION_KV.get("client:" + clientId, "json");
+  if (!client) return Response.json({ error: "not_found" }, { status: 404 });
+
+  client.cleanupSessionEnabled = enabled;
+  client.houseworkSessionEnabled = enabled;
+  client.behaviorPatternEnabled = enabled;
+
+  if (enabled) {
+    const allVideos = await env.SESSION_KV.get("videos", "json") || [];
+    client.videoAccess = allVideos.map(v => v.id);
+
+    const timelog = await env.SESSION_KV.get("timelog:" + clientId, "json");
+    if (!timelog || timelog.status !== "active") {
+      await env.SESSION_KV.put("timelog:" + clientId, JSON.stringify({
+        status: "active",
+        maxDays: 7,
+        entries: (timelog && timelog.entries) ? timelog.entries : [],
+        adminMemo: (timelog && timelog.adminMemo) ? timelog.adminMemo : ""
+      }));
+    }
+  } else {
+    client.videoAccess = [];
+
+    const timelog = await env.SESSION_KV.get("timelog:" + clientId, "json");
+    if (timelog && timelog.status === "active") {
+      timelog.status = "none";
+      await env.SESSION_KV.put("timelog:" + clientId, JSON.stringify(timelog));
+    }
+  }
+
+  await env.SESSION_KV.put("client:" + clientId, JSON.stringify(client));
+  return Response.json({ ok: true, enabled });
 }
 
 async function handleHousework(url, request, method, env) {
