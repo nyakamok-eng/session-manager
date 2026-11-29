@@ -191,7 +191,6 @@ function render(c, audioLink, cleanupAvailable, patternData, videoData, schedule
     <a href="https://liff.line.me/2008633689-P4B1VRJY?calendar_id=8285&ts=1795967738" target="_blank" style="display:block; background:#fff; border-radius:12px; padding:16px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,0.06); text-decoration:none; text-align:center;">
       <div style="font-size:24px; margin-bottom:6px;">&#128197;</div>
       <div style="font-size:14px; font-weight:600; color:#2d8a4e;">Session予約</div>
-      <div style="font-size:11px; color:#888; margin-top:4px;">タップして予約する</div>
     </a>
   `;
 
@@ -219,7 +218,6 @@ function render(c, audioLink, cleanupAvailable, patternData, videoData, schedule
       <a href="${esc(audioLink.url)}" target="_blank" style="display:block; background:#fff; border-radius:12px; padding:16px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,0.06); text-decoration:none; text-align:center;">
         <div style="font-size:24px; margin-bottom:6px;">&#127911;</div>
         <div style="font-size:14px; font-weight:600; color:#2d8a4e;">${esc(audioLink.title || '音声配信')}</div>
-        <div style="font-size:11px; color:#888; margin-top:4px;">タップして開く</div>
       </a>
     `;
   }
@@ -232,7 +230,6 @@ function render(c, audioLink, cleanupAvailable, patternData, videoData, schedule
           <svg width="24" height="24" viewBox="0 0 24 24" fill="#cc0000" style="vertical-align:middle;"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0C.488 3.45.029 5.804 0 12c.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0C23.512 20.55 23.971 18.196 24 12c-.029-6.185-.484-8.549-4.385-8.816zM9 16V8l8 4-8 4z"/></svg>
         </div>
         <div style="font-size:14px; font-weight:600; color:#2d8a4e;">動画・実践</div>
-        <div style="font-size:11px; color:#888; margin-top:4px;">${videoData.length}件のコンテンツ</div>
       </a>
     `;
   }
