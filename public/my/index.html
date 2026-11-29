@@ -187,6 +187,14 @@ function render(c, audioLink, cleanupAvailable, patternData, videoData, schedule
     const db = b.date ? new Date(b.date) : new Date('9999-12-31');
     return da - db;
   });
+  html += `
+    <a href="https://liff.line.me/2008633689-P4B1VRJY?calendar_id=8285&ts=1795967738" target="_blank" style="display:block; background:#fff; border-radius:12px; padding:16px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,0.06); text-decoration:none; text-align:center;">
+      <div style="font-size:24px; margin-bottom:6px;">&#128197;</div>
+      <div style="font-size:14px; font-weight:600; color:#2d8a4e;">Session予約</div>
+      <div style="font-size:11px; color:#888; margin-top:4px;">タップして予約する</div>
+    </a>
+  `;
+
   if (schedItems.length > 0) {
     html += '<div style="background:#fff; border-radius:12px; padding:16px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,0.06);">';
     html += '<div style="font-size:14px; font-weight:700; color:#2d8a4e; margin-bottom:12px;">今後の日程</div>';
